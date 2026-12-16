@@ -13,6 +13,8 @@ export type FeedVideo = {
   publishedAt?: string
   description?: string
   thumbnailUrl?: string
+  /** View count at fetch time (`media:statistics` in the feed, `statistics.viewCount` from the API). */
+  views?: number
 }
 
 export type FeedParseResult = { ok: true; channelTitle?: string; videos: FeedVideo[] } | { ok: false; reason: 'not-a-feed' }
@@ -76,7 +78,10 @@ export function parseYouTubeFeed(xml: string): FeedParseResult {
     const thumb = attr(entry, 'media:thumbnail', 'url')
     const thumbnailUrl = thumb && /^https:\/\/i\d?\.ytimg\.com\//.test(thumb) ? thumb.replace(/^https:\/\/i\d\.ytimg\.com\//, 'https://i.ytimg.com/') : undefined
 
-    videos.push({ youtubeId, kind, title, url, publishedAt, description: tagText(entry, 'media:description') || undefined, thumbnailUrl })
+    const viewsAttr = attr(entry, 'media:statistics', 'views')
+    const views = viewsAttr && /^\d+$/.test(viewsAttr) ? Number(viewsAttr) : undefined
+
+    videos.push({ youtubeId, kind, title, url, publishedAt, description: tagText(entry, 'media:description') || undefined, thumbnailUrl, views })
   }
   videos.sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
   return { ok: true, channelTitle, videos }

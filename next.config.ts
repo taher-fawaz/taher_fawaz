@@ -21,7 +21,6 @@ const nextConfig: NextConfig = {
       { source: '/:locale(en|ar)/projects', destination: '/:locale#work', permanent: true },
       { source: '/:locale(en|ar)/experience', destination: '/:locale#experience', permanent: true },
       { source: '/:locale(en|ar)/about', destination: '/:locale', permanent: true },
-      { source: '/:locale(en|ar)/videos', destination: '/:locale#videos', permanent: true },
       { source: '/:locale(en|ar)/contact', destination: '/:locale#contact', permanent: true },
     ]
   },

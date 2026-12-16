@@ -5,7 +5,7 @@ import { sanityFetch } from '@/sanity/client'
 import * as q from '@/sanity/queries'
 import { parseYouTube } from '@/lib/youtube'
 import { getChannelFeed, type FeedStatus } from '@/lib/youtube-feed'
-import { mergeVideos, pickHomeVideos } from '@/lib/video-library'
+import { mergeVideos, pickHomeVideos, videoTopic } from '@/lib/video-library'
 import type { Locale } from '@/lib/i18n/config'
 import * as fb from './fallback'
 import { buildSeriesNav, type SeriesMember } from '@/lib/series'
@@ -105,12 +105,12 @@ const getCmsVideos = async (): Promise<Video[]> => {
  * Videos = the channel's recent uploads (YouTube feed) merged with any Sanity video documents.
  * Local sample entries appear only when neither a channel nor the CMS is configured.
  */
-export const getVideoLibrary = cache(async (): Promise<{ videos: Video[]; feedStatus: FeedStatus; channelUrl?: string }> => {
+export const getVideoLibrary = cache(async (): Promise<{ videos: Video[]; feedStatus: FeedStatus; channelUrl?: string; complete: boolean }> => {
   const [feed, cms] = await Promise.all([getChannelFeed(), getCmsVideos()])
   if (feed.status === 'not-configured' && !isSanityConfigured) {
-    return { videos: fb.fallbackVideos.map((v) => ({ ...v, source: 'sample' as const })), feedStatus: feed.status }
+    return { videos: fb.fallbackVideos.map((v) => ({ ...v, source: 'sample' as const, topic: videoTopic(v.title) })), feedStatus: feed.status, complete: true }
   }
-  return { videos: mergeVideos(feed.videos, cms), feedStatus: feed.status, channelUrl: feed.channelUrl }
+  return { videos: mergeVideos(feed.videos, cms), feedStatus: feed.status, channelUrl: feed.channelUrl, complete: Boolean(feed.complete) }
 })
 
 export const getVideos = cache(async (): Promise<Video[]> => (await getVideoLibrary()).videos)

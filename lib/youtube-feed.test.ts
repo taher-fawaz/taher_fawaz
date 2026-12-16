@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { decodeXml, isChannelId, parseYouTubeFeed } from './youtube-feed-parser.ts'
-import { mergeVideos, pickHomeVideos } from './video-library.ts'
+import { byViews, mergeVideos, pickHomeVideos, videoTopic } from './video-library.ts'
 import type { Video } from './content/types.ts'
 
 // Shape mirrors YouTube's channel Atom feed. IDs and titles are test fixtures, not real videos.
@@ -104,10 +104,31 @@ test('merges feed and CMS videos: feed is the source, CMS adds editorial fields,
   assert.equal(merged[0]!.language, 'ar')
 })
 
-test('home picks one video and two Shorts, featured first then newest', () => {
-  const v = (id: string, kind: Video['kind'], featured = false, day = 1): Video => ({ id, kind, youtubeId: id.padEnd(11, 'x'), title: id, language: 'en', featured, publishedAt: `2026-10-${String(day).padStart(2, '0')}T00:00:00Z` })
-  const all = [v('v-new', 'video', false, 9), v('v-feat', 'video', true, 1), v('s1', 'short', false, 8), v('s2', 'short', false, 7), v('s3', 'short', false, 6)]
-  assert.deepEqual(pickHomeVideos(all, []).map((x) => x.id), ['v-feat', 's1', 's2'])
-  assert.deepEqual(pickHomeVideos(all, ['s3']).map((x) => x.id), ['v-new', 's3', 's1'])
+test('home picks the featured (or newest) video and the two most-watched Shorts', () => {
+  const v = (id: string, kind: Video['kind'], featured = false, day = 1, views?: number): Video => ({ id, kind, youtubeId: id.padEnd(11, 'x'), title: id, language: 'en', featured, views, publishedAt: `2026-10-${String(day).padStart(2, '0')}T00:00:00Z` })
+  const all = [v('v-new', 'video', false, 9), v('v-feat', 'video', true, 1), v('s1', 'short', false, 8, 10), v('s2', 'short', false, 7), v('s3', 'short', false, 6, 700), v('s4', 'short', false, 5, 90)]
+  assert.deepEqual(pickHomeVideos(all, []).map((x) => x.id), ['v-feat', 's3', 's4'])
+  assert.deepEqual(pickHomeVideos(all, ['v-new']).map((x) => x.id), ['v-new', 's3', 's4'])
+  assert.deepEqual(pickHomeVideos(all.filter((x) => !x.featured), []).map((x) => x.id), ['v-new', 's3', 's4'])
   assert.deepEqual(pickHomeVideos([], []), [])
+})
+
+test('sorts by views, unknown counts last and newest first among ties', () => {
+  const v = (id: string, views: number | undefined, day: number): Video => ({ id, kind: 'short', title: id, language: 'en', featured: false, views, publishedAt: `2026-10-${String(day).padStart(2, '0')}T00:00:00Z` })
+  assert.deepEqual(byViews([v('a', undefined, 9), v('b', 5, 1), v('c', 50, 2), v('d', 5, 3)]).map((x) => x.id), ['c', 'd', 'b', 'a'])
+})
+
+test('reads view counts from the feed', () => {
+  const xml = `<feed><entry><yt:videoId>AAAAAAAAAA1</yt:videoId><title>t</title><link rel="alternate" href="https://www.youtube.com/shorts/AAAAAAAAAA1"/><media:group><media:community><media:statistics views="704"/></media:community></media:group></entry></feed>`
+  const parsed = parseYouTubeFeed(xml)
+  assert.ok(parsed.ok)
+  assert.equal(parsed.videos[0]!.views, 704)
+})
+
+test('guesses a topic from the title', () => {
+  assert.equal(videoTopic('12# Physics Movement - Unity 2D Tutorial كورس يونيتي'), 'unity')
+  assert.equal(videoTopic('StatelessWidget ولا StatefulWidget؟ سؤال إنترفيو Flutter'), 'flutter')
+  assert.equal(videoTopic('SwiftUI: @State ولا @Binding ولا @Observable؟'), 'swiftui')
+  assert.equal(videoTopic('البرمجة لسه تستاهل في زمن الـ AI؟'), 'tech')
+  assert.equal(videoTopic('Clean code tips', 'A Flutter example'), 'flutter')
 })

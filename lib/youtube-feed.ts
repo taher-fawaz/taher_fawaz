@@ -1,5 +1,6 @@
 import 'server-only'
 import { isChannelId, parseYouTubeFeed, type FeedVideo } from './youtube-feed-parser'
+import { getChannelArchive } from './youtube-api'
 
 /**
  * Recent uploads from the configured channel's public Atom feed (no API key needed).
@@ -8,7 +9,8 @@ import { isChannelId, parseYouTubeFeed, type FeedVideo } from './youtube-feed-pa
  * as Sanity video documents; a full archive would need the YouTube Data API (see docs).
  */
 export type FeedStatus = 'not-configured' | 'invalid-config' | 'ok' | 'unavailable'
-export type ChannelFeed = { status: FeedStatus; videos: FeedVideo[]; channelUrl?: string }
+/** `complete` is true when the list is the whole channel (Data API), false for the feed's newest uploads. */
+export type ChannelFeed = { status: FeedStatus; videos: FeedVideo[]; channelUrl?: string; complete?: boolean }
 
 /** Refresh at most every 30 minutes; pages using it are regenerated in the background (ISR). */
 export const YOUTUBE_REVALIDATE_SECONDS = 1800
@@ -22,6 +24,8 @@ export async function getChannelFeed(): Promise<ChannelFeed> {
     return { status: 'invalid-config', videos: [] }
   }
   const channelUrl = `https://www.youtube.com/channel/${youtubeChannelId}`
+  const archive = await getChannelArchive(youtubeChannelId)
+  if (archive?.length) return { status: 'ok', videos: archive, channelUrl, complete: true }
   try {
     const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${youtubeChannelId}`, {
       next: { revalidate: YOUTUBE_REVALIDATE_SECONDS, tags: ['youtube'] },
@@ -37,7 +41,7 @@ export async function getChannelFeed(): Promise<ChannelFeed> {
       console.warn('YouTube feed response was not a valid Atom feed')
       return { status: 'unavailable', videos: [], channelUrl }
     }
-    return { status: 'ok', videos: parsed.videos, channelUrl }
+    return { status: 'ok', videos: parsed.videos, channelUrl, complete: false }
   } catch (err) {
     console.warn('YouTube feed request failed:', err instanceof Error ? err.message : 'unknown error')
     return { status: 'unavailable', videos: [], channelUrl }

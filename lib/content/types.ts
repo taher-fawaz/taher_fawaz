@@ -102,6 +102,13 @@ export type Video = {
   isSample?: boolean
   /** Where the entry came from: the YouTube channel feed, a Sanity-only document, or local samples. */
   source?: 'youtube' | 'cms' | 'sample'
+  /** YouTube view count when it was last fetched; unknown for Sanity-only entries. */
+  views?: number
+  /** Subject, guessed from the title (see `videoTopic`). */
+  topic?: VideoTopic
 }
+
+export const videoTopics = ['unity', 'flutter', 'swiftui', 'tech'] as const
+export type VideoTopic = (typeof videoTopics)[number]
 
 export type ContentSource = 'cms' | 'fallback'
