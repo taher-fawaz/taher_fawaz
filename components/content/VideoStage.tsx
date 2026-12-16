@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from '@/components/motion/gsap'
+import { gsap, MOTION_OK, useGSAP } from '@/components/motion/gsap'
 import { VideoTile, type VideoTileData, type VideoTileLabels } from './VideoTile'
 
 type Item = { video: VideoTileData; labels: VideoTileLabels; views?: number }
@@ -42,9 +42,19 @@ export function VideoStage({ main, top, labels, numberLocale, latinDate }: {
           const counter = { v: 0 }
           tl.to(counter, { v: end, duration: 1, ease: 'power2.out', onUpdate: () => { el.textContent = fmt.format(Math.round(counter.v)) } }, 0.75)
         }
-        const st = ScrollTrigger.create({ trigger: root, start: 'top 75%', once: true, onEnter: () => tl.play() })
+        // IntersectionObserver rather than ScrollTrigger: it stays right while the sections above
+        // are still skipped by content-visibility and only have an estimated height.
+        const io = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((e) => e.isIntersecting)) return
+            io.disconnect()
+            tl.play()
+          },
+          { rootMargin: '0px 0px -25% 0px' },
+        )
+        io.observe(root)
         return () => {
-          st.kill()
+          io.disconnect()
           tl.progress(1).kill()
         }
       })

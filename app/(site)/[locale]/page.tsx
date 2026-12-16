@@ -17,6 +17,7 @@ import { VideoStage } from '@/components/content/VideoStage'
 import { ContactForm } from '@/components/contact/ContactForm'
 import { Ltr } from '@/components/ui/primitives'
 import { SocialLinks } from '@/components/site/SocialLinks'
+import { DeferredSections } from '@/components/motion/DeferredSections'
 
 // Card and cartridge colours cycle through the palette's light tints.
 const TINTS = ['#FF8A5C', '#7FA6FF', '#9FE0C4', '#FFD98A', '#D9C7FF', '#C9D2CF']
@@ -168,7 +169,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
       {/* Work */}
       {cards.length ? (
-        <section id="work" aria-labelledby="work-title" className="wrap pb-6 pt-20 md:pb-10 md:pt-28">
+        <section id="work" aria-labelledby="work-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
           <SectionTitle id="work-title" label={g.workLabel} title={g.workTitle} hint={g.workHint} />
           <div className="mt-12">
             <ProjectCards cards={cards} labels={{ screenshot: g.screenshot, flip: g.flip, back: g.back, openOn: g.openOn, newTab: g.newTab, readStory: d.projects.readStory }} />
@@ -178,7 +179,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
       {/* Experience */}
       {stops.length ? (
-        <section id="experience" aria-labelledby="exp-title" className="wrap pb-6 pt-20 md:pb-10 md:pt-28">
+        <section id="experience" aria-labelledby="exp-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
           <SectionTitle id="exp-title" label={g.expLabel} title={g.expTitle} hint={g.expHint} />
           <div className="mt-14">
             <JourneyMap stops={stops} labels={{ stops: g.expList, stage: g.stage, of: g.of, cleared: g.cleared, current: g.current, here: g.here, review: d.common.underReview }} />
@@ -187,7 +188,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       ) : null}
 
       {/* Articles */}
-      <section id="articles" aria-labelledby="art-title" className="wrap pb-6 pt-20 md:pb-10 md:pt-28">
+      <section id="articles" aria-labelledby="art-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
         <SectionTitle id="art-title" label={g.artLabel} title={g.artTitle} hint={g.artHint} />
         <ul className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-6">
           {articles.map((a, i) => (
@@ -211,7 +212,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       </section>
 
       {/* Videos: the latest tutorial and the two most-watched Shorts */}
-      <section id="videos" aria-labelledby="vid-title" className="wrap pb-6 pt-20 md:pb-10 md:pt-28">
+      <section id="videos" aria-labelledby="vid-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
         <SectionTitle id="vid-title" label={g.vidLabel} title={g.vidTitle} />
         {videos.length ? (
           <>
@@ -237,7 +238,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       </section>
 
       {/* Skills */}
-      <section id="skills" aria-labelledby="skills-title" className="wrap pb-6 pt-20 md:pb-10 md:pt-28">
+      <section id="skills" aria-labelledby="skills-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
         <SectionTitle id="skills-title" label={g.skillsLabel} title={g.skillsTitle} hint={g.skillsHint} />
         <div className="mt-12">
           <Loadout skills={loadout} equipped={g.equipped} />
@@ -245,7 +246,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       </section>
 
       {/* Contact */}
-      <section id="contact" aria-labelledby="contact-title" className="wrap pb-20 pt-20 md:pt-28">
+      <section id="contact" aria-labelledby="contact-title" className="defer-render wrap pb-20 pt-20 md:pt-28">
         <div className="flex flex-wrap gap-10 rounded-[40px] border-2 border-ink bg-orange p-[clamp(1.75rem,5vw,4rem)] shadow-[0_10px_0_var(--ink)]">
           <div className="min-w-0 flex-[1_1_20rem]">
             <p className="mono text-[0.82rem]">{g.contactLabel}</p>
@@ -276,6 +277,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         </div>
       </section>
 
+      <DeferredSections />
     </>
   )
 }

@@ -114,6 +114,10 @@ html[lang='ar'] {
   ::selection { background: var(--yellow); color: var(--ink); }
   :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
   bdi, .ltr { unicode-bidi: isolate; }
+  /* Home sections below the hero: the browser skips their layout and paint until they get
+     close to the viewport, which keeps the first load light on phones. "auto" remembers the
+     real height once a section has been shown, so scrolling back never jumps. */
+  .defer-render { content-visibility: auto; contain-intrinsic-size: auto 1100px; }
 }
 
 /* ───────────── Components ───────────── */
