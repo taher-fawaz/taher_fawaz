@@ -6,7 +6,7 @@ import { siteUrl } from '@/lib/site'
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [articles, categories, projects] = await Promise.all([getArticles(), getCategories(), getProjects()])
   const pair = (path: string) => ({ alternates: { languages: Object.fromEntries(locales.map((l) => [l, `${siteUrl}${localePath(l, path)}`])) } })
-  const staticPaths = ['/', '/blog']
+  const staticPaths = ['/', '/blog', '/videos']
   return [
     ...staticPaths.flatMap((p) => locales.map((l) => ({ url: `${siteUrl}${localePath(l, p)}`, ...pair(p) }))),
     ...categories.flatMap((c) => locales.map((l) => ({ url: `${siteUrl}${localePath(l, `/blog/category/${c.slug}`)}` }))),

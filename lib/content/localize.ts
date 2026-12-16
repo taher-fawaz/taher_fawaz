@@ -38,3 +38,10 @@ export function formatDate(iso: string | undefined, locale: Locale) {
   if (Number.isNaN(d.getTime())) return ''
   return `${d.getUTCDate()} ${MONTHS[locale][d.getUTCMonth()]} ${d.getUTCFullYear()}`
 }
+
+/** "704 views" / "1.2K views"; Arabic keeps Latin digits like the rest of the site. */
+export function formatViews(n: number | undefined, locale: Locale) {
+  if (n === undefined) return ''
+  const num = new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  return locale === 'ar' ? `${num} مشاهدة` : `${num} ${n === 1 ? 'view' : 'views'}`
+}

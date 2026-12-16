@@ -13,6 +13,7 @@ export function Header({ locale }: { locale: Locale }) {
     { id: 'work', label: g.menu.work },
     { id: 'experience', label: g.menu.experience },
     { id: 'articles', label: g.menu.articles },
+    { id: 'videos', label: g.menu.videos },
     { id: 'skills', label: g.menu.skills },
     { id: 'play', label: g.menu.play },
   ]
@@ -26,8 +27,9 @@ export function Header({ locale }: { locale: Locale }) {
         <nav aria-label={d.a11y.primaryNav} className="hidden lg:block">
           <ul className="flex gap-0.5">
             {anchors.map((a) => (
-              <li key={a.id}>
-                <Link href={`${home}#${a.id}`} className="pill !px-3 xl:!px-4">{a.label}</Link>
+              // "Play" also sits in the hero, so it gives way first when the bar gets tight.
+              <li key={a.id} className={a.id === 'play' ? 'hidden xl:block' : undefined}>
+                <Link href={`${home}#${a.id}`} className="pill whitespace-nowrap !px-3 xl:!px-4">{a.label}</Link>
               </li>
             ))}
           </ul>

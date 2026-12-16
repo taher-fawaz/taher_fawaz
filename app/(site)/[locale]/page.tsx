@@ -12,7 +12,8 @@ import { Handheld } from '@/components/game/Handheld'
 import { ProjectCards, type CardData } from '@/components/game/ProjectCards'
 import { JourneyMap, type Stop } from '@/components/game/JourneyMap'
 import { Loadout, type LoadoutSkill } from '@/components/game/Loadout'
-import { VideoCard } from '@/components/content/VideoCard'
+import { tileLabels, toTileData } from '@/components/content/VideoCard'
+import { VideoStage } from '@/components/content/VideoStage'
 import { ContactForm } from '@/components/contact/ContactForm'
 import { Ltr } from '@/components/ui/primitives'
 import { SocialLinks } from '@/components/site/SocialLinks'
@@ -47,6 +48,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const g = d.game
   const [{ settings, articles, videos }, projects, experience] = await Promise.all([getHomeData(locale), getProjects(), getCareer()])
   const current = experience.find((e) => !e.end)
+  const mainVideo = videos.find((v) => v.kind === 'video')
+  const topShorts = videos.filter((v) => v.kind === 'short')
 
   const cards: CardData[] = projects.map((p, i) => ({
     id: p.id,
@@ -91,11 +94,11 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
   const skills = [...new Set([...projects.flatMap((p) => p.technologies), ...experience.flatMap((e) => e.technologies)])].slice(0, 12)
   const f = d.contact.form
-  // Taher's own ranking: Flutter is the main skill, then SwiftUI, then Jetpack Compose.
+  // Taher's own ranking: Flutter is the main skill, then SwiftUI, then Unity (chips follow his Unity 2D course).
   const loadout: LoadoutSkill[] = [
     { id: 'flutter', name: 'Flutter', monogram: 'Fl', level: 3, color: '#7FA6FF', ...g.tiers.flutter, chips: ['Dart', 'Bloc · Cubit', 'Provider · GetX', 'Clean Architecture', 'MVVM', 'REST · DIO', 'Firebase', 'Method Channel'] },
     { id: 'swiftui', name: 'SwiftUI', monogram: 'Sw', level: 2, color: '#FF8A5C', ...g.tiers.swiftui, chips: ['Swift', 'UIKit', 'MVVM', 'Clean Architecture', 'Combine', 'async/await', 'Alamofire', 'Kingfisher'] },
-    { id: 'compose', name: 'Jetpack Compose', monogram: 'Jc', level: 1, color: '#9FE0C4', ...g.tiers.compose, chips: ['Kotlin', 'Coroutines · Flow', 'MVVM', 'Clean Architecture', 'Hilt', 'Retrofit', 'Room', 'Material 3'] },
+    { id: 'unity', name: 'Unity', monogram: 'Un', level: 1, color: '#9FE0C4', ...g.tiers.unity, chips: ['C#', 'Unity 2D', 'Sprites', 'Input System', 'Rigidbody 2D', 'Collider 2D', 'Physics 2D'] },
   ]
 
   const personJsonLd = {
@@ -141,6 +144,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
               { label: g.menu.work, target: 'work' },
               { label: g.menu.experience, target: 'experience' },
               { label: g.menu.articles, target: 'articles' },
+              { label: g.menu.videos, target: 'videos' },
               { label: g.menu.play, target: 'play' },
               { label: g.menu.contact, target: 'contact' },
             ]}
@@ -182,7 +186,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         </section>
       ) : null}
 
-      {/* Articles and videos */}
+      {/* Articles */}
       <section id="articles" aria-labelledby="art-title" className="wrap pb-6 pt-20 md:pb-10 md:pt-28">
         <SectionTitle id="art-title" label={g.artLabel} title={g.artTitle} hint={g.artHint} />
         <ul className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-6">
@@ -200,26 +204,36 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
               </Link>
             </li>
           ))}
-          {!videos.length ? (
-            <li className="flex flex-col justify-center rounded-[26px] border-2 border-dashed border-ink p-6">
-              <span className="label">{g.videos}</span>
-              <p className="mt-2.5 font-display text-[1.45rem] font-bold">{g.videosSoon}</p>
-              <p className="mt-1.5 text-muted">{g.videosBody}</p>
-            </li>
-          ) : null}
         </ul>
-        {videos.length ? (
-          <div className="mt-10 grid grid-cols-2 items-start gap-x-4 gap-y-10 md:grid-cols-[minmax(0,32fr)_minmax(0,9fr)_minmax(0,9fr)] md:gap-x-6">
-            {videos.map((v) => (
-              <div key={v.id} className={v.kind === 'video' ? 'col-span-2 md:col-span-1' : ''}>
-                <VideoCard video={v} locale={locale} sizes={v.kind === 'video' ? '(min-width: 768px) 60vw, 100vw' : '(min-width: 768px) 18vw, 50vw'} />
-              </div>
-            ))}
-          </div>
-        ) : null}
         <p className="mt-8">
           <Link href={localePath(locale, '/blog')} className="tlink">{d.common.allArticles} <span aria-hidden="true" className="icon-fwd inline-block">→</span></Link>
         </p>
+      </section>
+
+      {/* Videos: the latest tutorial and the two most-watched Shorts */}
+      <section id="videos" aria-labelledby="vid-title" className="wrap pb-6 pt-20 md:pb-10 md:pt-28">
+        <SectionTitle id="vid-title" label={g.vidLabel} title={g.vidTitle} />
+        {videos.length ? (
+          <>
+            <div className="mt-12">
+              <VideoStage
+                main={mainVideo ? { video: toTileData(mainVideo, locale), labels: tileLabels(mainVideo, locale) } : undefined}
+                top={topShorts.map((v) => ({ video: toTileData(v, locale), labels: tileLabels(v, locale), views: v.views }))}
+                labels={{ nowPlaying: g.onScreen, highScores: g.highScores, ranks: [...g.ranks] }}
+                numberLocale={locale === 'ar' ? 'ar-u-nu-latn' : 'en'}
+                latinDate={locale === 'en'}
+              />
+            </div>
+            <p className="mt-8">
+              <Link href={localePath(locale, '/videos')} className="tlink">{d.common.allVideos} <span aria-hidden="true" className="icon-fwd inline-block">→</span></Link>
+            </p>
+          </>
+        ) : (
+          <div className="mt-12 rounded-[26px] border-2 border-dashed border-ink p-6">
+            <p className="font-display text-[1.45rem] font-bold">{g.videosSoon}</p>
+            <p className="mt-1.5 text-muted">{g.videosBody}</p>
+          </div>
+        )}
       </section>
 
       {/* Skills */}
