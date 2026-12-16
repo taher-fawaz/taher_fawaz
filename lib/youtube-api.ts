@@ -1,5 +1,6 @@
 import 'server-only'
 import type { FeedVideo } from './youtube-feed-parser'
+import { videoTopic } from './video-library'
 
 /**
  * Full channel archive through the YouTube Data API v3, used when YOUTUBE_API_KEY is set
@@ -15,6 +16,7 @@ export const YOUTUBE_API_REVALIDATE_SECONDS = 3600
 const apiKey = () => process.env.YOUTUBE_API_KEY?.trim() || undefined
 export const hasYouTubeApiKey = () => Boolean(apiKey())
 
+type PlaylistsPage = { items?: { id?: string; snippet?: { title?: string } }[]; nextPageToken?: string }
 type PlaylistPage = { items?: { contentDetails?: { videoId?: string } }[]; nextPageToken?: string }
 type ApiVideo = {
   id?: string
@@ -57,6 +59,23 @@ async function playlistIds(playlistId: string): Promise<string[] | null> {
   return ids
 }
 
+/** Topic per video ID, from the channel's playlists (a non-general playlist title wins). */
+async function playlistTopics(channelId: string): Promise<Map<string, FeedVideo['topic']>> {
+  const topics = new Map<string, FeedVideo['topic']>()
+  const lists: { id: string; title: string }[] = []
+  let pageToken: string | undefined
+  for (let i = 0; i < 4; i++) {
+    const page = await get<PlaylistsPage>('playlists', { part: 'snippet', channelId, maxResults: '50', ...(pageToken ? { pageToken } : {}) })
+    if (!page) break
+    for (const p of page.items ?? []) if (p.id && p.snippet?.title) lists.push({ id: p.id, title: p.snippet.title })
+    pageToken = page.nextPageToken
+    if (!pageToken) break
+  }
+  const members = await Promise.all(lists.map(async (l) => ({ topic: videoTopic(l.title), ids: (await playlistIds(l.id)) ?? [] })))
+  for (const m of members) if (m.topic !== 'tech') for (const id of m.ids) if (!topics.has(id)) topics.set(id, m.topic)
+  return topics
+}
+
 /** ISO 8601 duration (PT1M5S) to seconds. */
 export function durationSeconds(iso = '') {
   const m = iso.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/)
@@ -69,7 +88,7 @@ export async function getChannelArchive(channelId: string): Promise<FeedVideo[] 
   if (!hasYouTubeApiKey()) return null
   const tail = channelId.slice(2)
   // "UU…" lists all uploads; "UUSH…" is YouTube's own list of the channel's Shorts.
-  const [all, shorts] = await Promise.all([playlistIds(`UU${tail}`), playlistIds(`UUSH${tail}`)])
+  const [all, shorts, topics] = await Promise.all([playlistIds(`UU${tail}`), playlistIds(`UUSH${tail}`), playlistTopics(channelId)])
   if (!all) return null
   const shortIds = shorts ? new Set(shorts) : null
 
@@ -94,6 +113,7 @@ export async function getChannelArchive(channelId: string): Promise<FeedVideo[] 
         // hqdefault (480×360) matches what the feed gives and what next/image is configured for.
         thumbnailUrl: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
         views,
+        topic: topics.get(v.id),
       })
     }
   }

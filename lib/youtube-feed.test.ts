@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { decodeXml, isChannelId, parseYouTubeFeed } from './youtube-feed-parser.ts'
-import { byViews, mergeVideos, pickHomeVideos, videoTopic } from './video-library.ts'
+import { byViews, combineFeeds, episodeNumber, mergeVideos, pickHomeVideos, videoTopic } from './video-library.ts'
 import type { Video } from './content/types.ts'
 
 // Shape mirrors YouTube's channel Atom feed. IDs and titles are test fixtures, not real videos.
@@ -130,5 +130,29 @@ test('guesses a topic from the title', () => {
   assert.equal(videoTopic('StatelessWidget ولا StatefulWidget؟ سؤال إنترفيو Flutter'), 'flutter')
   assert.equal(videoTopic('SwiftUI: @State ولا @Binding ولا @Observable؟'), 'swiftui')
   assert.equal(videoTopic('البرمجة لسه تستاهل في زمن الـ AI؟'), 'tech')
-  assert.equal(videoTopic('Clean code tips', 'A Flutter example'), 'flutter')
+  assert.equal(videoTopic('أهم مفهوم في OOP لازم تفهمه'), 'tech')
+})
+
+test('combines channel and playlist feeds: playlist topic wins, highest views kept', () => {
+  const f = (id: string, title: string, views?: number) => ({ youtubeId: id.padEnd(11, 'x'), kind: 'video' as const, title, url: '', views, publishedAt: '2026-10-01T00:00:00Z' })
+  const out = combineFeeds([
+    { videos: [f('a', 'Widget Tree episode', 10)] },
+    { videos: [f('a', 'Widget Tree episode', 12), f('b', 'Variables', 5)], topic: 'flutter' },
+    { videos: [f('c', 'Unity jump tip', 3)], topic: 'tech' },
+  ])
+  const byId = Object.fromEntries(out.map((v) => [v.youtubeId[0], v]))
+  assert.equal(byId.a!.views, 12)
+  assert.equal(byId.a!.topic, 'flutter')
+  assert.equal(byId.b!.topic, 'flutter')
+  // A general playlist doesn't force its topic; the title decides later.
+  assert.equal(byId.c!.topic, undefined)
+  assert.equal(videoTopic('تعلم لغة دارات من الصفر'), 'flutter')
+})
+
+test('reads course episode numbers from titles', () => {
+  assert.equal(episodeNumber('13# Jump & Ground Check - Unity 2D Tutorial'), 13)
+  assert.equal(episodeNumber('01# Create Flutter project'), 1)
+  assert.equal(episodeNumber('3 -  variables (2) شرح لغة برمجة دارت'), 3)
+  assert.equal(episodeNumber('Flutter 3.50: 10 تحديثات'), undefined)
+  assert.equal(episodeNumber('2026 recap'), undefined)
 })

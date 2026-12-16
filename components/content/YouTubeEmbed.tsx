@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useState } from 'react'
 import { PlayIcon } from '@/components/ui/icons'
+import { unlock } from '@/lib/achievements'
 
 /**
  * Click-to-load YouTube facade: only a thumbnail is fetched until the visitor presses play,
@@ -36,7 +37,10 @@ export function YouTubeEmbed({ id, title, kind, playLabel, thumbnailUrl, sizes }
   }
 
   return (
-    <button type="button" onClick={() => setActive(true)} aria-label={playLabel} className={`group relative block w-full cursor-pointer overflow-hidden bg-night ${aspect}`}>
+    <button type="button" onClick={() => {
+        setActive(true)
+        unlock('tv')
+      }} aria-label={playLabel} className={`group relative block w-full cursor-pointer overflow-hidden bg-night ${aspect}`}>
       <Image
         src={thumbnailUrl ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
         alt=""

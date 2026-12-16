@@ -15,6 +15,8 @@ export type FeedVideo = {
   thumbnailUrl?: string
   /** View count at fetch time (`media:statistics` in the feed, `statistics.viewCount` from the API). */
   views?: number
+  /** Set when the video was found in a topic playlist (e.g. the Flutter course). */
+  topic?: 'unity' | 'flutter' | 'swiftui' | 'tech'
 }
 
 export type FeedParseResult = { ok: true; channelTitle?: string; videos: FeedVideo[] } | { ok: false; reason: 'not-a-feed' }

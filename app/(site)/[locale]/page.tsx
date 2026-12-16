@@ -12,7 +12,8 @@ import { Handheld } from '@/components/game/Handheld'
 import { ProjectCards, type CardData } from '@/components/game/ProjectCards'
 import { JourneyMap, type Stop } from '@/components/game/JourneyMap'
 import { Loadout, type LoadoutSkill } from '@/components/game/Loadout'
-import { VideoCard } from '@/components/content/VideoCard'
+import { tileLabels, toTileData } from '@/components/content/VideoCard'
+import { VideoStage } from '@/components/content/VideoStage'
 import { ContactForm } from '@/components/contact/ContactForm'
 import { Ltr } from '@/components/ui/primitives'
 import { SocialLinks } from '@/components/site/SocialLinks'
@@ -47,6 +48,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const g = d.game
   const [{ settings, articles, videos }, projects, experience] = await Promise.all([getHomeData(locale), getProjects(), getCareer()])
   const current = experience.find((e) => !e.end)
+  const mainVideo = videos.find((v) => v.kind === 'video')
+  const topShorts = videos.filter((v) => v.kind === 'short')
 
   const cards: CardData[] = projects.map((p, i) => ({
     id: p.id,
@@ -209,15 +212,17 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
       {/* Videos: the latest tutorial and the two most-watched Shorts */}
       <section id="videos" aria-labelledby="vid-title" className="wrap pb-6 pt-20 md:pb-10 md:pt-28">
-        <SectionTitle id="vid-title" label={g.vidLabel} title={g.vidTitle} hint={videos.length ? g.vidHint : undefined} />
+        <SectionTitle id="vid-title" label={g.vidLabel} title={g.vidTitle} />
         {videos.length ? (
           <>
-            <div className="mt-12 grid grid-cols-2 items-start gap-x-4 gap-y-10 md:grid-cols-[minmax(0,32fr)_minmax(0,9fr)_minmax(0,9fr)] md:gap-x-6">
-              {videos.map((v) => (
-                <div key={v.id} className={v.kind === 'video' ? 'col-span-2 md:col-span-1' : ''}>
-                  <VideoCard video={v} locale={locale} sizes={v.kind === 'video' ? '(min-width: 768px) 60vw, 100vw' : '(min-width: 768px) 18vw, 50vw'} />
-                </div>
-              ))}
+            <div className="mt-12">
+              <VideoStage
+                main={mainVideo ? { video: toTileData(mainVideo, locale), labels: tileLabels(mainVideo, locale) } : undefined}
+                top={topShorts.map((v) => ({ video: toTileData(v, locale), labels: tileLabels(v, locale), views: v.views }))}
+                labels={{ nowPlaying: g.onScreen, highScores: g.highScores, ranks: [...g.ranks] }}
+                numberLocale={locale === 'ar' ? 'ar-u-nu-latn' : 'en'}
+                latinDate={locale === 'en'}
+              />
             </div>
             <p className="mt-8">
               <Link href={localePath(locale, '/videos')} className="tlink">{d.common.allVideos} <span aria-hidden="true" className="icon-fwd inline-block">→</span></Link>
