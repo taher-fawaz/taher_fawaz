@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { isLocale, localePath, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
-import { getCareer, getHomeData, getProjects } from '@/lib/content'
+import { getCareer, getGames, getHomeData, getProjects } from '@/lib/content'
 import { assignLandmarks } from '@/lib/landmarks'
 import { tr } from '@/lib/content/localize'
 import { pageMetadata, siteUrl } from '@/lib/site'
@@ -14,6 +14,7 @@ import { JourneyMap, type Stop } from '@/components/game/JourneyMap'
 import { Loadout, type LoadoutSkill } from '@/components/game/Loadout'
 import { tileLabels, toTileData } from '@/components/content/VideoCard'
 import { VideoStage } from '@/components/content/VideoStage'
+import { GameCard, toGameCard } from '@/components/game/GameCard'
 import { ContactForm } from '@/components/contact/ContactForm'
 import { Ltr } from '@/components/ui/primitives'
 import { SocialLinks } from '@/components/site/SocialLinks'
@@ -47,7 +48,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const locale: Locale = raw
   const d = getDictionary(locale)
   const g = d.game
-  const [{ settings, articles, videos }, projects, experience] = await Promise.all([getHomeData(locale), getProjects(), getCareer()])
+  const [{ settings, articles, videos }, projects, experience, games] = await Promise.all([getHomeData(locale), getProjects(), getCareer(), getGames()])
   const current = experience.find((e) => !e.end)
   const mainVideo = videos.find((v) => v.kind === 'video')
   const topShorts = videos.filter((v) => v.kind === 'short')
@@ -92,6 +93,11 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
     landmarkName: g.landmarks[landmarks[i]!],
   }))
   const stops = jobStops.length ? [gradStop, ...jobStops] : []
+
+  // Sections are numbered in the order they render, so a hidden one never leaves a gap.
+  const shown = [cards.length && 'work', stops.length && 'experience', 'articles', 'videos', games.length && 'arcade', 'skills', 'contact'].filter(Boolean) as string[]
+  const num = (id: string, name: string) => `${String(shown.indexOf(id) + 1).padStart(2, '0')} · ${name}`
+  const arcade = games.slice(0, 3)
 
   const skills = [...new Set([...projects.flatMap((p) => p.technologies), ...experience.flatMap((e) => e.technologies)])].slice(0, 12)
   const f = d.contact.form
@@ -146,6 +152,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
               { label: g.menu.experience, target: 'experience' },
               { label: g.menu.articles, target: 'articles' },
               { label: g.menu.videos, target: 'videos' },
+              ...(games.length ? [{ label: g.menu.arcade, target: 'arcade' }] : []),
               { label: g.menu.play, target: 'play' },
               { label: g.menu.contact, target: 'contact' },
             ]}
@@ -170,7 +177,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       {/* Work */}
       {cards.length ? (
         <section id="work" aria-labelledby="work-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
-          <SectionTitle id="work-title" label={g.workLabel} title={g.workTitle} hint={g.workHint} />
+          <SectionTitle id="work-title" label={num('work', g.workLabel)} title={g.workTitle} hint={g.workHint} />
           <div className="mt-12">
             <ProjectCards cards={cards} labels={{ screenshot: g.screenshot, flip: g.flip, back: g.back, openOn: g.openOn, newTab: g.newTab, readStory: d.projects.readStory }} />
           </div>
@@ -180,7 +187,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       {/* Experience */}
       {stops.length ? (
         <section id="experience" aria-labelledby="exp-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
-          <SectionTitle id="exp-title" label={g.expLabel} title={g.expTitle} hint={g.expHint} />
+          <SectionTitle id="exp-title" label={num('experience', g.expLabel)} title={g.expTitle} hint={g.expHint} />
           <div className="mt-14">
             <JourneyMap stops={stops} labels={{ stops: g.expList, stage: g.stage, of: g.of, cleared: g.cleared, current: g.current, here: g.here, review: d.common.underReview }} />
           </div>
@@ -189,7 +196,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
       {/* Articles */}
       <section id="articles" aria-labelledby="art-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
-        <SectionTitle id="art-title" label={g.artLabel} title={g.artTitle} hint={g.artHint} />
+        <SectionTitle id="art-title" label={num('articles', g.artLabel)} title={g.artTitle} hint={g.artHint} />
         <ul className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-6">
           {articles.map((a, i) => (
             <li key={a.id}>
@@ -213,7 +220,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
       {/* Videos: the latest tutorial and the two most-watched Shorts */}
       <section id="videos" aria-labelledby="vid-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
-        <SectionTitle id="vid-title" label={g.vidLabel} title={g.vidTitle} />
+        <SectionTitle id="vid-title" label={num('videos', g.vidLabel)} title={g.vidTitle} />
         {videos.length ? (
           <>
             <div className="mt-12">
@@ -237,9 +244,26 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         )}
       </section>
 
+      {/* Arcade: up to three games, featured first */}
+      {arcade.length ? (
+        <section id="arcade" aria-labelledby="arcade-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
+          <SectionTitle id="arcade-title" label={num('arcade', g.arcLabel)} title={g.arcTitle} />
+          <ul className="mt-12 grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-7">
+            {arcade.map((game, i) => (
+              <li key={game.id}>
+                <GameCard game={toGameCard(game, locale, i)} labels={{ play: d.games.play, early: d.games.early }} sizes="(min-width: 1200px) 370px, (min-width: 700px) 50vw, 100vw" />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8">
+            <Link href={localePath(locale, '/games')} className="tlink">{d.games.all} <span aria-hidden="true" className="icon-fwd inline-block">→</span></Link>
+          </p>
+        </section>
+      ) : null}
+
       {/* Skills */}
       <section id="skills" aria-labelledby="skills-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
-        <SectionTitle id="skills-title" label={g.skillsLabel} title={g.skillsTitle} hint={g.skillsHint} />
+        <SectionTitle id="skills-title" label={num('skills', g.skillsLabel)} title={g.skillsTitle} hint={g.skillsHint} />
         <div className="mt-12">
           <Loadout skills={loadout} equipped={g.equipped} />
         </div>
@@ -249,7 +273,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       <section id="contact" aria-labelledby="contact-title" className="defer-render wrap pb-20 pt-20 md:pt-28">
         <div className="flex flex-wrap gap-10 rounded-[40px] border-2 border-ink bg-orange p-[clamp(1.75rem,5vw,4rem)] shadow-[0_10px_0_var(--ink)]">
           <div className="min-w-0 flex-[1_1_20rem]">
-            <p className="mono text-[0.82rem]">{g.contactLabel}</p>
+            <p className="mono text-[0.82rem]">{num('contact', g.contactLabel)}</p>
             <h2 id="contact-title" className="section-title mt-2.5">{g.contactTitle}</h2>
             <p className="mt-4 max-w-[34ch] text-[1.1rem]">{g.contactBody}</p>
             {settings.email ? (

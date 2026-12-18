@@ -14,4 +14,6 @@ export const structure: StructureResolver = (S) =>
       S.divider(),
       S.documentTypeListItem('project').title('Projects'),
       S.documentTypeListItem('experience').title('Experience'),
+      S.divider(),
+      S.documentTypeListItem('game').title('Games'),
     ])

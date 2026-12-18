@@ -1,7 +1,7 @@
 // A tiny in-memory store for the playful achievements (client only, per visit, nothing stored or sent).
 
-export type AchievementId = 'flip' | 'cart' | 'gamer' | 'buddy' | 'tv' | 'hi'
-export const ACHIEVEMENT_IDS: AchievementId[] = ['flip', 'cart', 'gamer', 'buddy', 'tv', 'hi']
+export type AchievementId = 'flip' | 'cart' | 'gamer' | 'buddy' | 'tv' | 'hi' | 'arcade'
+export const ACHIEVEMENT_IDS: AchievementId[] = ['flip', 'cart', 'gamer', 'buddy', 'tv', 'hi', 'arcade']
 
 type Snapshot = { count: number; last: AchievementId | null; seq: number }
 

@@ -165,3 +165,82 @@ export const video = defineType({
   ],
   preview: { select: { title: 'title', subtitle: 'url' } },
 })
+
+/** Origin that serves the game builds. Keep in sync with GAMES_ORIGIN in lib/games.ts. */
+const GAMES_ORIGIN = 'https://games.taherfawaz.com'
+
+/** One control line: optional keys (shown as keycaps) and what they do. */
+export const gameControl = defineType({
+  name: 'gameControl',
+  title: 'Control',
+  type: 'object',
+  fields: [
+    defineField({ name: 'keys', type: 'array', of: [defineArrayMember({ type: 'string' })], options: { layout: 'tags' }, description: 'e.g. Space, R, Esc. Leave empty for mouse or touch gestures.' }),
+    defineField({ name: 'action', type: 'localeString', validation: arRequired('Action') }),
+  ],
+  preview: { select: { keys: 'keys', title: 'action.en', ar: 'action.ar' }, prepare: ({ keys, title, ar }) => ({ title: title || ar, subtitle: (keys ?? []).join(' / ') }) },
+})
+
+/** A browser game served from games.taherfawaz.com and played in a click-to-load iframe. */
+export const game = defineType({
+  name: 'game',
+  title: 'Game',
+  type: 'document',
+  orderings: [{ title: 'Manual order', name: 'orderAsc', by: [{ field: 'order', direction: 'asc' }] }],
+  groups: [{ name: 'main', title: 'Main', default: true }, { name: 'play', title: 'Build' }, { name: 'media', title: 'Media' }, { name: 'credits', title: 'Credits' }],
+  fields: [
+    defineField({ name: 'title', type: 'localeString', group: 'main', validation: arRequired('Title') }),
+    defineField({ name: 'slug', type: 'slug', group: 'main', description: 'Latin characters. Must match the build folder on games.taherfawaz.com.', options: { source: 'title.en' }, validation: (r) => r.required() }),
+    defineField({ name: 'tagline', title: 'Tagline (one line)', type: 'localeString', group: 'main', validation: arRequired('Tagline') }),
+    defineField({ name: 'summary', title: 'Short description', type: 'localeText', group: 'main', description: 'One or two sentences for search results and link previews.', validation: arRequired('Short description') }),
+    defineField({ name: 'description', type: 'localeText', group: 'main', validation: arRequired('Description') }),
+    defineField({ name: 'howToPlay', title: 'How to play (optional)', type: 'localeText', group: 'main' }),
+    defineField({
+      name: 'controls', title: 'Controls: keyboard and mouse', type: 'array', group: 'main', description: 'Keys are optional: a line like “Drag the lantern with the mouse” needs none.',
+      of: [defineArrayMember({ type: 'gameControl' })],
+    }),
+    defineField({
+      name: 'touchControls', title: 'Controls: touch', type: 'array', group: 'main', description: 'Shown to visitors on phones and tablets.',
+      of: [defineArrayMember({ type: 'gameControl' })],
+    }),
+    defineField({ name: 'genres', type: 'array', group: 'main', of: [defineArrayMember({ type: 'localeString' })], validation: (r) => r.max(4) }),
+    defineField({ name: 'featured', type: 'boolean', group: 'main', initialValue: false, description: 'Featured games show first on the home page.' }),
+    defineField({ name: 'order', type: 'number', group: 'main', initialValue: 100 }),
+    defineField({
+      name: 'playUrl', title: 'Play URL', type: 'url', group: 'play',
+      description: `${GAMES_ORIGIN}/<slug>/`,
+      validation: (r) => r.required().custom((v) => (!v || new RegExp(`^${GAMES_ORIGIN.replace(/\./g, '\\.')}/[a-z0-9-]+/(index\\.html)?$`).test(String(v)) ? true : `Use ${GAMES_ORIGIN}/<slug>/`)),
+    }),
+    defineField({ name: 'buildSizeMB', title: 'Download size (MB)', type: 'number', group: 'play', description: 'Compressed size of the build, shown on the Play button.', validation: (r) => r.required().positive().max(200) }),
+    defineField({ name: 'aspect', title: 'Aspect ratio', type: 'string', group: 'play', initialValue: '16:9', options: { list: ['16:9', '4:3', '1:1', '9:16'], layout: 'radio', direction: 'horizontal' }, validation: (r) => r.required() }),
+    defineField({ name: 'mobileReady', title: 'Playable on phones', type: 'boolean', group: 'play', initialValue: false, description: 'Off shows a “best on a computer” note on phones.' }),
+    defineField({ name: 'engine', type: 'string', group: 'play', initialValue: 'Unity' }),
+    defineField({ name: 'version', type: 'string', group: 'play' }),
+    defineField({ name: 'levels', type: 'number', group: 'play', validation: (r) => r.integer().min(1) }),
+    defineField({ name: 'releasedAt', title: 'Release date', type: 'date', group: 'play' }),
+    defineField({ name: 'playTime', title: 'Typical session', type: 'localeString', group: 'play', description: 'e.g. “5 min”' }),
+    defineField({ name: 'status', type: 'string', group: 'play', initialValue: 'released', options: { list: [{ title: 'Released', value: 'released' }, { title: 'Early build', value: 'early' }], layout: 'radio', direction: 'horizontal' } }),
+    defineField({ name: 'cover', title: 'Cover (16:9, 1600×900)', type: 'figure', group: 'media', validation: (r) => r.required() }),
+    defineField({ name: 'icon', title: 'Icon (square, transparent PNG)', type: 'image', group: 'media' }),
+    defineField({ name: 'screenshots', type: 'array', group: 'media', of: [defineArrayMember({ type: 'figure' })], validation: (r) => r.max(8) }),
+    defineField({
+      name: 'trailer', title: 'Trailer (YouTube URL, optional)', type: 'url', group: 'media',
+      validation: (r) => r.custom((v) => (!v || /(youtube\.com\/(watch\?v=|shorts\/|embed\/)|youtu\.be\/)[\w-]{11}/.test(String(v)) ? true : 'Enter a YouTube URL')),
+    }),
+    defineField({ name: 'sourceUrl', title: 'Source code URL (optional)', type: 'url', group: 'media' }),
+    defineField({
+      name: 'credits', type: 'array', group: 'credits', description: 'Every third-party asset (art, music, fonts, sounds) with its licence.',
+      of: [defineArrayMember({
+        type: 'object', name: 'credit',
+        fields: [
+          defineField({ name: 'name', type: 'localeString', description: 'Person, font or asset. English is used when Arabic is empty.', validation: (r) => r.custom((v) => ((v as { ar?: string; en?: string } | undefined)?.en?.trim() || (v as { ar?: string } | undefined)?.ar?.trim() ? true : 'Name is required')) }),
+          defineField({ name: 'role', type: 'localeString', description: 'e.g. “Font”, “Design, code, art and sound”' }),
+          defineField({ name: 'license', title: 'Licence', type: 'string', description: 'e.g. CC0, CC BY 4.0' }),
+          defineField({ name: 'url', type: 'url' }),
+        ],
+        preview: { select: { title: 'name.en', ar: 'name.ar', subtitle: 'license' }, prepare: ({ title, ar, subtitle }) => ({ title: title || ar, subtitle }) },
+      })],
+    }),
+  ],
+  preview: { select: { title: 'title.en', ar: 'title.ar', subtitle: 'slug.current', media: 'cover' }, prepare: ({ title, ar, subtitle, media }) => ({ title: title || ar, subtitle, media }) },
+})

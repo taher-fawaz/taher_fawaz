@@ -112,3 +112,36 @@ export const videoTopics = ['unity', 'flutter', 'swiftui', 'tech'] as const
 export type VideoTopic = (typeof videoTopics)[number]
 
 export type ContentSource = 'cms' | 'fallback'
+
+export type Game = {
+  id: string
+  slug: string
+  title: L
+  tagline: L
+  summary: L
+  description: L
+  howToPlay?: L
+  controls: GameControl[]
+  touchControls: GameControl[]
+  genres: L[]
+  featured: boolean
+  /** Validated again with `safePlayUrl` before it reaches an iframe. */
+  playUrl: string
+  buildSizeMB?: number
+  aspect: string
+  mobileReady: boolean
+  engine?: string
+  version?: string
+  levels?: number
+  releasedAt?: string
+  playTime?: L
+  status: 'released' | 'early'
+  cover: ImageAsset
+  icon?: { url: string }
+  screenshots: ImageAsset[]
+  trailer?: string
+  sourceUrl?: string
+  credits: { name: L; role?: L; license?: string; url?: string }[]
+}
+
+export type GameControl = { keys: string[]; action: L }
