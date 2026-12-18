@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { CloseIcon, ExternalIcon } from '@/components/ui/icons'
+import { CloseIcon, ExternalIcon, PlayIcon } from '@/components/ui/icons'
 import { unlock } from '@/lib/achievements'
 import { readGameMessage, safePlayUrl } from '@/lib/games'
 
@@ -32,13 +32,12 @@ export type GameStageLabels = {
  * Play; then the build loads in a sandboxed iframe from the games origin. Closing the game
  * removes the iframe, which frees the memory the game used.
  */
-export function GameStage({ playUrl, title, cover, ratio, size, mobileReady, labels }: {
+export function GameStage({ playUrl, title, cover, ratio, mobileReady, labels }: {
   playUrl: string
   title: string
   cover: { url: string; alt: string; lqip?: string }
   /** CSS aspect-ratio, e.g. "16 / 9". */
   ratio: string
-  size: string | null
   mobileReady: boolean
   labels: GameStageLabels
 }) {
@@ -104,15 +103,18 @@ export function GameStage({ playUrl, title, cover, ratio, size, mobileReady, lab
             ref={playButton}
             type="button"
             onClick={start}
-            aria-label={size ? `${labels.playGame} · ${size}` : labels.playGame}
+            aria-label={labels.playGame}
             className="group absolute inset-0 block size-full cursor-pointer"
           >
             <Image src={cover.url} alt={cover.alt} fill priority sizes="(min-width: 1200px) 1150px, 100vw" placeholder={cover.lqip ? 'blur' : 'empty'} blurDataURL={cover.lqip} className="object-cover" />
-            <span aria-hidden="true" className="absolute inset-0 bg-night/25 transition-[background-color] duration-200 group-hover:bg-night/10" />
+            <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(23_23_26/0.1),rgb(23_23_26/0.45))] transition-opacity duration-200 group-hover:opacity-70" />
             <span aria-hidden="true" className="absolute inset-0 grid place-items-center p-4">
-              <span className="btn pointer-events-none !min-h-14 !px-7 !text-[1.15rem] transition-transform group-hover:-translate-y-0.5 group-active:translate-y-0.5">
-                <span className="text-[0.85em]">▶</span> {labels.play}
-                {size ? <span className="mono border-s-2 border-ink ps-3 text-[0.85rem] font-medium">{size}</span> : null}
+              {/* Press-start button: an orange disc with the play mark, docked in a white pill. */}
+              <span className="flex items-center gap-3.5 rounded-full border-2 border-ink bg-surface py-2 pe-8 ps-2 text-ink shadow-[0_5px_0_var(--ink)] transition-[translate,box-shadow] duration-150 ease-[var(--ease-out)] group-hover:-translate-y-1 group-hover:shadow-[0_8px_0_var(--ink)] group-active:translate-y-1 group-active:shadow-[0_1px_0_var(--ink)] md:gap-4 md:pe-10">
+                <span className="grid size-14 place-items-center rounded-full border-2 border-ink bg-orange md:size-[4.5rem]">
+                  <PlayIcon size={36} />
+                </span>
+                <span className="font-display text-[1.45rem] font-bold md:text-[1.9rem]">{labels.play}</span>
               </span>
             </span>
           </button>

@@ -95,9 +95,10 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const stops = jobStops.length ? [gradStop, ...jobStops] : []
 
   // Sections are numbered in the order they render, so a hidden one never leaves a gap.
-  const shown = [cards.length && 'work', stops.length && 'experience', 'articles', 'videos', games.length && 'arcade', 'skills', 'contact'].filter(Boolean) as string[]
+  const shown = [cards.length && 'work', stops.length && 'experience', 'articles', 'videos', 'skills', games.length && 'arcade', 'contact'].filter(Boolean) as string[]
   const num = (id: string, name: string) => `${String(shown.indexOf(id) + 1).padStart(2, '0')} · ${name}`
   const arcade = games.slice(0, 3)
+  const cardLabels = { play: d.games.play, early: d.games.early, levels: d.games.facts.levels, session: d.games.facts.session }
 
   const skills = [...new Set([...projects.flatMap((p) => p.technologies), ...experience.flatMap((e) => e.technologies)])].slice(0, 12)
   const f = d.contact.form
@@ -152,8 +153,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
               { label: g.menu.experience, target: 'experience' },
               { label: g.menu.articles, target: 'articles' },
               { label: g.menu.videos, target: 'videos' },
-              ...(games.length ? [{ label: g.menu.arcade, target: 'arcade' }] : []),
               { label: g.menu.play, target: 'play' },
+              ...(games.length ? [{ label: g.menu.arcade, target: 'arcade' }] : []),
               { label: g.menu.contact, target: 'contact' },
             ]}
           />
@@ -244,23 +245,6 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         )}
       </section>
 
-      {/* Arcade: up to three games, featured first */}
-      {arcade.length ? (
-        <section id="arcade" aria-labelledby="arcade-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
-          <SectionTitle id="arcade-title" label={num('arcade', g.arcLabel)} title={g.arcTitle} />
-          <ul className="mt-12 grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-7">
-            {arcade.map((game, i) => (
-              <li key={game.id}>
-                <GameCard game={toGameCard(game, locale, i)} labels={{ play: d.games.play, early: d.games.early }} sizes="(min-width: 1200px) 370px, (min-width: 700px) 50vw, 100vw" />
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8">
-            <Link href={localePath(locale, '/games')} className="tlink">{d.games.all} <span aria-hidden="true" className="icon-fwd inline-block">→</span></Link>
-          </p>
-        </section>
-      ) : null}
-
       {/* Skills */}
       <section id="skills" aria-labelledby="skills-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
         <SectionTitle id="skills-title" label={num('skills', g.skillsLabel)} title={g.skillsTitle} hint={g.skillsHint} />
@@ -268,6 +252,30 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           <Loadout skills={loadout} equipped={g.equipped} />
         </div>
       </section>
+
+      {/* Arcade: the first game wide, then up to two more */}
+      {arcade.length ? (
+        <section id="arcade" aria-labelledby="arcade-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
+          <SectionTitle id="arcade-title" label={num('arcade', g.arcLabel)} title={g.arcTitle} />
+          <div className="mt-12">
+            <GameCard featured game={toGameCard(arcade[0]!, locale)} labels={cardLabels} sizes="(min-width: 1200px) 720px, (min-width: 768px) 62vw, 100vw" />
+          </div>
+          {arcade.length > 1 ? (
+            <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-7">
+              {arcade.slice(1).map((game) => (
+                <li key={game.id}>
+                  <GameCard game={toGameCard(game, locale)} labels={cardLabels} sizes="(min-width: 1200px) 370px, (min-width: 700px) 50vw, 100vw" />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {games.length > arcade.length ? (
+            <p className="mt-8">
+              <Link href={localePath(locale, '/games')} className="tlink">{d.games.all} <span aria-hidden="true" className="icon-fwd inline-block">→</span></Link>
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* Contact */}
       <section id="contact" aria-labelledby="contact-title" className="defer-render wrap pb-20 pt-20 md:pt-28">
