@@ -15,7 +15,6 @@ export function Header({ locale }: { locale: Locale }) {
     { id: 'articles', label: g.menu.articles },
     { id: 'videos', label: g.menu.videos },
     { id: 'skills', label: g.menu.skills },
-    { id: 'play', label: g.menu.play },
   ]
   return (
     <header className="sticky top-3.5 z-40 px-3 sm:px-5">
@@ -27,11 +26,14 @@ export function Header({ locale }: { locale: Locale }) {
         <nav aria-label={d.a11y.primaryNav} className="hidden lg:block">
           <ul className="flex gap-0.5">
             {anchors.map((a) => (
-              // "Play" also sits in the hero, so it gives way first when the bar gets tight.
-              <li key={a.id} className={a.id === 'play' ? 'hidden xl:block' : undefined}>
+              // Skills gives way first when the bar gets tight; the marquee and the loadout repeat it.
+              <li key={a.id} className={a.id === 'skills' ? 'hidden xl:block' : undefined}>
                 <Link href={`${home}#${a.id}`} className="pill whitespace-nowrap !px-3 xl:!px-4">{a.label}</Link>
               </li>
             ))}
+            <li>
+              <Link href={localePath(locale, '/games')} className="pill whitespace-nowrap !px-3 xl:!px-4">{d.nav.games}</Link>
+            </li>
           </ul>
         </nav>
         <AchievementBadge label={g.achievements} />

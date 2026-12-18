@@ -60,3 +60,18 @@ export const videosQuery = defineQuery(`*[_type == "video" && defined(url)] | or
   "id": _id, url, title, language, description, publishedAt, "featured": coalesce(featured, false),
   "thumbnail": thumbnail${image}
 }`)
+
+const gameFields = `
+  "id": _id, "slug": slug.current, title, tagline, summary, description, howToPlay,
+  "controls": coalesce(controls[]{ "keys": coalesce(keys, []), action }, []),
+  "touchControls": coalesce(touchControls[]{ "keys": coalesce(keys, []), action }, []),
+  "genres": coalesce(genres, []), "featured": coalesce(featured, false),
+  playUrl, buildSizeMB, "aspect": coalesce(aspect, "16:9"), "mobileReady": coalesce(mobileReady, false),
+  engine, version, levels, releasedAt, playTime, "status": coalesce(status, "released"),
+  "cover": cover${image}, "icon": icon{ "url": asset->url }, "screenshots": coalesce(screenshots[]${image}, []),
+  trailer, sourceUrl,
+  "credits": coalesce(credits[]{ name, role, license, url }, [])
+`
+// A game needs a slug, a build and a cover before it can be listed.
+export const gamesQuery = defineQuery(`*[_type == "game" && defined(slug.current) && defined(playUrl) && defined(cover.asset)] | order(featured desc, order asc, releasedAt desc){ ${gameFields} }`)
+export const gameQuery = defineQuery(`*[_type == "game" && slug.current == $slug && defined(playUrl) && defined(cover.asset)][0]{ ${gameFields} }`)

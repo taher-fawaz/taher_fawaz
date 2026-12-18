@@ -9,7 +9,7 @@ import { mergeVideos, pickHomeVideos, videoTopic } from '@/lib/video-library'
 import type { Locale } from '@/lib/i18n/config'
 import * as fb from './fallback'
 import { buildSeriesNav, type SeriesMember } from '@/lib/series'
-import type { Article, ArticleSummary, Category, ContentSource, Experience, L, Project, SiteSettings, Video } from './types'
+import type { Article, ArticleSummary, Category, ContentSource, Experience, Game, L, Project, SiteSettings, Video } from './types'
 
 /**
  * Single entry point for content. When Sanity is configured every function reads
@@ -60,6 +60,15 @@ export const getProject = cache(async (slug: string): Promise<Project | null> =>
   if (!isSanityConfigured) return fb.fallbackProjects.find((p) => p.slug === slug) ?? null
   return sanityFetch<Project | null>(q.projectQuery, { slug }, ['project'])
 })
+
+/** Games only come from the CMS. Without it the Arcade is empty: games are never invented. */
+export const getGames = cache(async (): Promise<Game[]> =>
+  isSanityConfigured ? sanityFetch<Game[]>(q.gamesQuery, {}, ['game']) : [],
+)
+
+export const getGame = cache(async (slug: string): Promise<Game | null> =>
+  isSanityConfigured ? sanityFetch<Game | null>(q.gameQuery, { slug }, ['game']) : null,
+)
 
 export const getCategories = cache(async (): Promise<Category[]> =>
   isSanityConfigured ? sanityFetch<Category[]>(q.categoriesQuery, {}, ['category']) : fb.fallbackCategories,
