@@ -73,6 +73,7 @@ const en = {
     fullscreen: 'Full screen', newTab: 'Open in a new tab', exit: 'Close game', retry: 'Try again',
     error: 'The game could not start. Try again, or open it in a new tab.', desktopBest: 'Best on a computer with a keyboard.',
     about: 'About the game', howToPlay: 'How to play', controls: 'Controls', onComputer: 'On a computer', onTouch: 'On a phone or tablet', screens: 'Screenshots', trailer: 'Trailer', playTrailer: (t: string) => `Play trailer: ${t}`, credits: 'Credits', license: 'Licence', source: 'Source code', early: 'Early build',
+    gallery: 'Screenshots, swipe or use the arrows', prevShot: 'Previous screenshot', nextShot: 'Next screenshot', shotOf: (n: number, t: number) => `Screenshot ${n} of ${t}`,
     facts: { label: 'Game details', levels: 'Levels', engine: 'Engine', version: 'Version', released: 'Released', size: 'Download', session: 'Session', devices: 'Devices', desktop: 'Computer', mobile: 'Computer and phone' },
   },
   contact: {
@@ -169,6 +170,7 @@ const ar: Dictionary = {
     fullscreen: 'ملء الشاشة', newTab: 'افتح في تبويب جديد', exit: 'أغلق اللعبة', retry: 'حاول مرة أخرى',
     error: 'تعذّر تشغيل اللعبة. حاول مرة أخرى، أو افتحها في تبويب جديد.', desktopBest: 'الأفضل على كمبيوتر بلوحة مفاتيح.',
     about: 'عن اللعبة', howToPlay: 'طريقة اللعب', controls: 'التحكم', onComputer: 'على الكمبيوتر', onTouch: 'على الموبايل أو التابلت', screens: 'لقطات من اللعبة', trailer: 'الإعلان', playTrailer: (t: string) => `شغّل إعلان ${t}`, credits: 'الشكر والحقوق', license: 'الترخيص', source: 'الكود المصدري', early: 'نسخة مبكرة',
+    gallery: 'لقطات من اللعبة، اسحب أو استخدم الأسهم', prevShot: 'اللقطة السابقة', nextShot: 'اللقطة التالية', shotOf: (n: number, t: number) => `اللقطة ${n} من ${t}`,
     facts: { label: 'تفاصيل اللعبة', levels: 'المراحل', engine: 'المحرك', version: 'الإصدار', released: 'تاريخ الإطلاق', size: 'حجم التحميل', session: 'مدة الجولة', devices: 'الأجهزة', desktop: 'كمبيوتر', mobile: 'كمبيوتر وموبايل' },
   },
   contact: {

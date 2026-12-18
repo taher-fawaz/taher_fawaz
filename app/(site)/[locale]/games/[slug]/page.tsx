@@ -14,6 +14,8 @@ import type { Locale } from '@/lib/i18n/config'
 import { pageMetadata, shareImage, siteUrl } from '@/lib/site'
 import { BackIcon, ExternalIcon } from '@/components/ui/icons'
 import { GameStage } from '@/components/game/GameStage'
+import { ScreenshotGallery } from '@/components/game/ScreenshotGallery'
+import { isolate } from '@/components/ui/Isolate'
 import { YouTubeEmbed } from '@/components/content/YouTubeEmbed'
 
 export async function generateStaticParams() {
@@ -43,26 +45,50 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** One block of control lines; lines with keys get keycaps, gestures get a plain bullet. */
-function Controls({ title, items, locale }: { title: string; items: GameControl[]; locale: Locale }) {
+/** Device glyphs for the control cards and for gesture lines (lines without keys). */
+const glyphs = {
+  keyboard: 'M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM7 10h.01M11 10h.01M15 10h.01M8 14h8',
+  phone: 'M7 4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1zM11 17.5h2',
+  mouse: 'M7 9a5 5 0 0 1 10 0v6a5 5 0 0 1-10 0zM12 6.5v3',
+  touch: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.8-2.4L4.4 15a1.5 1.5 0 0 1 2.3-1.9L9 15',
+}
+function Glyph({ d, size = 20 }: { d: string; size?: number }) {
   return (
-    <div>
-      <h3 className="label">{title}</h3>
-      <ul className="mt-3 grid gap-2.5">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+      <path d={d} />
+    </svg>
+  )
+}
+
+/**
+ * One device's controls as a card: a coloured header with the device, then one row per line.
+ * Lines with keys get keycaps; gestures get the device's pointer glyph in the same column.
+ */
+function Controls({ title, items, locale, device }: { title: string; items: GameControl[]; locale: Locale; device: 'desktop' | 'touch' }) {
+  const desktop = device === 'desktop'
+  return (
+    <div className="hw overflow-hidden rounded-[22px]">
+      <h3 className={`flex items-center gap-2.5 border-b-2 border-ink px-5 py-3 font-semibold ${desktop ? 'bg-yellow' : 'bg-[#9FE0C4]'}`}>
+        <Glyph d={desktop ? glyphs.keyboard : glyphs.phone} />
+        {title}
+      </h3>
+      <ul className="divide-y-2 divide-dashed divide-ink/10 bg-surface">
         {items.map((c, i) => {
           const action = pick(c.action, locale)
           return (
-            <li key={i} className="flex items-start gap-3.5">
+            <li key={i} className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-4 px-5 py-3.5">
               {c.keys.length ? (
-                <span className="flex shrink-0 flex-wrap gap-1.5" dir="ltr">
+                <span className="flex flex-wrap gap-1.5" dir="ltr">
                   {c.keys.map((k) => (
-                    <kbd key={k} className="mono grid min-h-8 min-w-8 place-items-center rounded-lg border-2 border-ink bg-surface px-1.5 text-[0.78rem] font-semibold shadow-[0_2px_0_var(--ink)]">{k}</kbd>
+                    <kbd key={k} className="mono grid min-h-9 min-w-9 place-items-center rounded-lg border-2 border-ink bg-device px-2 text-[0.8rem] font-semibold shadow-[0_3px_0_var(--ink)]">{k}</kbd>
                   ))}
                 </span>
               ) : (
-                <span aria-hidden="true" className="mt-[0.55em] size-2 shrink-0 rounded-full bg-orange" />
+                <span className="grid size-9 place-items-center rounded-full border-2 border-ink bg-device">
+                  <Glyph d={desktop ? glyphs.mouse : glyphs.touch} size={18} />
+                </span>
               )}
-              <span lang={action.lang} className="pt-1">{action.text}</span>
+              <span lang={action.lang} className="leading-snug">{isolate(action.text)}</span>
             </li>
           )
         })}
@@ -86,13 +112,13 @@ export default async function GamePage({ params }: PageProps<'/[locale]/games/[s
   const howTo = game.howToPlay ? pick(game.howToPlay, locale) : null
   const size = formatSize(game.buildSizeMB, locale)
   const trailer = parseYouTube(game.trailer)
-  const back = localePath(locale, '/games')
+  const back = `${localePath(locale)}#arcade`
 
   const facts: [string, ReactNode][] = [
     ...(game.levels ? [[gd.facts.levels, <span key="l" className="mono">{game.levels}</span>] as [string, ReactNode]] : []),
     ...(game.engine ? [[gd.facts.engine, <bdi key="e" dir="ltr">{game.engine}</bdi>] as [string, ReactNode]] : []),
     ...(size ? [[gd.facts.size, size] as [string, ReactNode]] : []),
-    ...(game.playTime && tr(game.playTime, locale) ? [[gd.facts.session, tr(game.playTime, locale)] as [string, ReactNode]] : []),
+    ...(game.playTime && tr(game.playTime, locale) ? [[gd.facts.session, isolate(tr(game.playTime, locale))] as [string, ReactNode]] : []),
     [gd.facts.devices, game.mobileReady ? gd.facts.mobile : gd.facts.desktop],
     ...(game.releasedAt ? [[gd.facts.released, <span key="r" className={locale === 'en' ? 'meta' : undefined}>{formatDate(game.releasedAt, locale)}</span>] as [string, ReactNode]] : []),
     ...(game.version ? [[gd.facts.version, <bdi key="v" dir="ltr" className="meta">{game.version}</bdi>] as [string, ReactNode]] : []),
@@ -142,7 +168,6 @@ export default async function GamePage({ params }: PageProps<'/[locale]/games/[s
         title={title.text}
         cover={{ url: game.cover.url, alt: tr(game.cover.alt, locale) || title.text, lqip: game.cover.lqip }}
         ratio={aspectRatio(game.aspect)}
-        size={size}
         mobileReady={game.mobileReady}
         labels={{
           play: gd.play, playGame: gd.playGame(title.text), loading: gd.loading, ready: gd.ready, stage: gd.stage, fullscreen: gd.fullscreen,
@@ -155,16 +180,6 @@ export default async function GamePage({ params }: PageProps<'/[locale]/games/[s
           <Section title={gd.about}>
             <p lang={description.lang} className="max-w-[62ch] whitespace-pre-line text-[1.1rem] leading-relaxed">{description.text}</p>
           </Section>
-
-          {howTo || game.controls.length || game.touchControls.length ? (
-            <Section title={gd.howToPlay}>
-              {howTo ? <p lang={howTo.lang} className="mb-8 max-w-[62ch] whitespace-pre-line text-[1.05rem] leading-relaxed">{howTo.text}</p> : null}
-              <div className="grid gap-8 md:grid-cols-2">
-                {game.controls.length ? <Controls title={gd.onComputer} items={game.controls} locale={locale} /> : null}
-                {game.touchControls.length ? <Controls title={gd.onTouch} items={game.touchControls} locale={locale} /> : null}
-              </div>
-            </Section>
-          ) : null}
         </div>
 
         <aside className="mt-14">
@@ -188,20 +203,22 @@ export default async function GamePage({ params }: PageProps<'/[locale]/games/[s
         </aside>
       </div>
 
+      {howTo || game.controls.length || game.touchControls.length ? (
+        <Section title={gd.howToPlay}>
+          {howTo ? <p lang={howTo.lang} className="mb-8 max-w-[62ch] whitespace-pre-line text-[1.05rem] leading-relaxed">{howTo.text}</p> : null}
+          <div className="grid items-start gap-6 md:grid-cols-2">
+            {game.controls.length ? <Controls title={gd.onComputer} items={game.controls} locale={locale} device="desktop" /> : null}
+            {game.touchControls.length ? <Controls title={gd.onTouch} items={game.touchControls} locale={locale} device="touch" /> : null}
+          </div>
+        </Section>
+      ) : null}
+
       {game.screenshots.length ? (
         <Section title={gd.screens}>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-5">
-            {game.screenshots.map((s, i) => (
-              <li key={`${s.url}-${i}`}>
-                <figure>
-                  <div className="hw relative overflow-hidden rounded-2xl" style={{ aspectRatio: `${s.width} / ${s.height}` }}>
-                    <Image src={s.url} alt={tr(s.alt, locale)} fill sizes="(min-width: 1200px) 370px, (min-width: 700px) 50vw, 100vw" placeholder={s.lqip ? 'blur' : 'empty'} blurDataURL={s.lqip} className="object-cover" />
-                  </div>
-                  {s.caption && tr(s.caption, locale) ? <figcaption className="mt-2 text-[0.9rem] text-muted">{tr(s.caption, locale)}</figcaption> : null}
-                </figure>
-              </li>
-            ))}
-          </ul>
+          <ScreenshotGallery
+            shots={game.screenshots.map((sh) => ({ url: sh.url, alt: tr(sh.caption, locale) || tr(sh.alt, locale), width: sh.width, height: sh.height, lqip: sh.lqip }))}
+            labels={{ region: gd.gallery, prev: gd.prevShot, next: gd.nextShot, shots: game.screenshots.map((_, i) => gd.shotOf(i + 1, game.screenshots.length)) }}
+          />
         </Section>
       ) : null}
 
@@ -238,7 +255,7 @@ export default async function GamePage({ params }: PageProps<'/[locale]/games/[s
       <p className="mt-16">
         <Link href={back} className="tlink">
           <BackIcon />
-          {gd.all}
+          {gd.back}
         </Link>
       </p>
     </article>
