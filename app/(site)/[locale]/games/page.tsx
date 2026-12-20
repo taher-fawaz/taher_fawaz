@@ -19,6 +19,9 @@ export default async function GamesPage({ params }: PageProps<'/[locale]/games'>
   if (!isLocale(locale)) notFound()
   const d = getDictionary(locale)
   const games = await getGames()
+  // An odd count leads with one wide card; the rest (or an even count) sit in pairs.
+  const wide = games.length % 2 ? games[0] : undefined
+  const pairs = wide ? games.slice(1) : games
   const labels = { play: d.games.play, early: d.games.early, levels: d.games.facts.levels, session: d.games.facts.session }
 
   return (
@@ -26,12 +29,12 @@ export default async function GamesPage({ params }: PageProps<'/[locale]/games'>
       <PageHeader title={d.games.title} lead={d.games.lead} />
       {games.length ? (
         <>
-          <GameCard featured game={toGameCard(games[0]!, locale)} labels={labels} sizes="(min-width: 1200px) 720px, (min-width: 768px) 62vw, 100vw" priority />
-          {games.length > 1 ? (
-            <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-7">
-              {games.slice(1).map((g) => (
+          {wide ? <GameCard featured game={toGameCard(wide, locale)} labels={labels} sizes="(min-width: 1200px) 720px, (min-width: 768px) 62vw, 100vw" priority /> : null}
+          {pairs.length ? (
+            <ul className={`${wide ? 'mt-8' : ''} grid gap-7 md:grid-cols-2`}>
+              {pairs.map((g, i) => (
                 <li key={g.id}>
-                  <GameCard game={toGameCard(g, locale)} labels={labels} sizes="(min-width: 1200px) 370px, (min-width: 700px) 50vw, 100vw" />
+                  <GameCard game={toGameCard(g, locale)} labels={labels} sizes="(min-width: 1200px) 560px, (min-width: 768px) 50vw, 100vw" priority={!wide && i < 2} />
                 </li>
               ))}
             </ul>

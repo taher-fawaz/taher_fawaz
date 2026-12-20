@@ -98,6 +98,9 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const shown = [cards.length && 'work', stops.length && 'experience', 'articles', 'videos', 'skills', games.length && 'arcade', 'contact'].filter(Boolean) as string[]
   const num = (id: string, name: string) => `${String(shown.indexOf(id) + 1).padStart(2, '0')} · ${name}`
   const arcade = games.slice(0, 3)
+  // An odd count leads with one wide card; the rest (or an even count) sit in pairs.
+  const arcadeWide = arcade.length % 2 ? arcade[0] : undefined
+  const arcadePairs = arcadeWide ? arcade.slice(1) : arcade
   const cardLabels = { play: d.games.play, early: d.games.early, levels: d.games.facts.levels, session: d.games.facts.session }
 
   const skills = [...new Set([...projects.flatMap((p) => p.technologies), ...experience.flatMap((e) => e.technologies)])].slice(0, 12)
@@ -253,18 +256,20 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         </div>
       </section>
 
-      {/* Arcade: the first game wide, then up to two more */}
+      {/* Arcade: up to three games, one wide card when the count is odd, then pairs */}
       {arcade.length ? (
         <section id="arcade" aria-labelledby="arcade-title" className="defer-render wrap pb-6 pt-20 md:pb-10 md:pt-28">
           <SectionTitle id="arcade-title" label={num('arcade', g.arcLabel)} title={g.arcTitle} />
-          <div className="mt-12">
-            <GameCard featured game={toGameCard(arcade[0]!, locale)} labels={cardLabels} sizes="(min-width: 1200px) 720px, (min-width: 768px) 62vw, 100vw" />
-          </div>
-          {arcade.length > 1 ? (
-            <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-7">
-              {arcade.slice(1).map((game) => (
+          {arcadeWide ? (
+            <div className="mt-12">
+              <GameCard featured game={toGameCard(arcadeWide, locale)} labels={cardLabels} sizes="(min-width: 1200px) 720px, (min-width: 768px) 62vw, 100vw" />
+            </div>
+          ) : null}
+          {arcadePairs.length ? (
+            <ul className={`${arcadeWide ? 'mt-8' : 'mt-12'} grid gap-7 md:grid-cols-2`}>
+              {arcadePairs.map((game) => (
                 <li key={game.id}>
-                  <GameCard game={toGameCard(game, locale)} labels={cardLabels} sizes="(min-width: 1200px) 370px, (min-width: 700px) 50vw, 100vw" />
+                  <GameCard game={toGameCard(game, locale)} labels={cardLabels} sizes="(min-width: 1200px) 560px, (min-width: 768px) 50vw, 100vw" />
                 </li>
               ))}
             </ul>
