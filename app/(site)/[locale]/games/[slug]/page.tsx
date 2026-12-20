@@ -72,13 +72,14 @@ function Controls({ title, items, locale, device }: { title: string; items: Game
         <Glyph d={desktop ? glyphs.keyboard : glyphs.phone} />
         {title}
       </h3>
-      <ul className="divide-y-2 divide-dashed divide-ink/10 bg-surface">
+      {/* One shared key column (subgrid), as wide as the longest row of keys. */}
+      <ul className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 divide-y-2 divide-dashed divide-ink/10 bg-surface">
         {items.map((c, i) => {
           const action = pick(c.action, locale)
           return (
-            <li key={i} className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-4 px-5 py-3.5">
+            <li key={i} className="col-span-2 grid grid-cols-subgrid items-center px-5 py-3.5">
               {c.keys.length ? (
-                <span className="flex flex-wrap gap-1.5" dir="ltr">
+                <span className="flex max-w-[10.5rem] flex-wrap gap-1.5 justify-self-start" dir="ltr">
                   {c.keys.map((k) => (
                     <kbd key={k} className="mono grid min-h-9 min-w-9 place-items-center rounded-lg border-2 border-ink bg-device px-2 text-[0.8rem] font-semibold shadow-[0_3px_0_var(--ink)]">{k}</kbd>
                   ))}
